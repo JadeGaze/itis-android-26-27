@@ -17,7 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -41,10 +41,19 @@ import com.itis.itisandroid.weather.presentation.screen.WeatherCitiesScreen
 import com.itis.itisandroid.weather.presentation.screen.WeatherDayScreen
 import com.itis.itisandroid.weather.presentation.screen.WeatherHomeScreen
 import com.itis.itisandroid.weather.presentation.viewmodel.WeatherViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
 /** Route of the design-system showcase screen. */
 private const val UI_KIT_ROUTE = "ui_kit"
 
+/**
+ * Single Activity of the app.
+ *
+ * `@AndroidEntryPoint` lets Hilt inject into this Activity and installs the
+ * Hilt ViewModel factory, which [hiltViewModel] uses below. Without it,
+ * creating a `@HiltViewModel` would fail at runtime.
+ */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,16 +72,18 @@ class MainActivity : ComponentActivity() {
  * Both ViewModels are created here, at the NavHost level (MovieViewModel
  * and WeatherViewModel). They live as long as the Activity, so state
  * survives screen transitions and configuration changes.
- * No DI: the default ViewModel factory passes Application into
- * AndroidViewModel automatically.
+ *
+ * [hiltViewModel] asks Hilt for the ViewModel: the scope is the current
+ * ViewModelStoreOwner, which at this level is MainActivity, so the
+ * ViewModels are Activity-scoped — the same lifetime as before.
  *
  * The bottom bar is visible only on top-level screens (movie list,
  * weather, cities, UI Kit). On details screens it is hidden.
  */
 @Composable
 fun AppNavigation(
-    movieViewModel: MovieViewModel = viewModel(),
-    weatherViewModel: WeatherViewModel = viewModel(),
+    movieViewModel: MovieViewModel = hiltViewModel(),
+    weatherViewModel: WeatherViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     val movieState by movieViewModel.uiState.collectAsState()

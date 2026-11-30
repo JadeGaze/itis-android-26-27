@@ -1,11 +1,12 @@
 package com.itis.itisandroid.movie.data
 
-import android.content.Context
-import com.itis.itisandroid.data.local.AppDatabase
+import com.itis.itisandroid.movie.data.local.MovieDao
 import com.itis.itisandroid.movie.data.local.MovieEntity
 import com.itis.itisandroid.movie.presentation.model.Movie
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Repository — the single source of truth for the movies data.
@@ -24,12 +25,16 @@ import kotlinx.coroutines.flow.map
  *
  * 3. **suspend functions**: insert/update/delete are suspend functions
  *    because they perform blocking database operations on a background thread.
+ *
+ * The DAO arrives through the constructor: Hilt builds the repository from
+ * [com.itis.itisandroid.di.DatabaseModule]. The repository no longer knows
+ * how the database is created — only which DAO it needs.
+ * `@Singleton` keeps one repository per app process, shared by ViewModels.
  */
-class MovieRepository(context: Context) {
-
-    // Grab the DAO from the singleton app database.
-    // applicationContext is used so the database lives as long as the app process.
-    private val dao = AppDatabase.getInstance(context).movieDao()
+@Singleton
+class MovieRepository @Inject constructor(
+    private val dao: MovieDao,
+) {
 
     /**
      * READ: returns all movies as a reactive stream of domain models.

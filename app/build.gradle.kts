@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp) // KSP — generates Room code at compile time
+    alias(libs.plugins.hilt) // Hilt — generates the dependency-injection graph
 
     // Kotlin serialization plugin for type safe routes and navigation arguments
     kotlin("plugin.serialization") version "2.0.21"
@@ -111,6 +112,14 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     // Room compiler: runs as a KSP processor, generates implementation code
     ksp(libs.androidx.room.compiler)
+
+    /* Hilt (dependency injection) */
+    // Runtime library: @HiltAndroidApp, @Inject, @Module, @Provides, scopes
+    implementation(libs.hilt.android)
+    // Compiler: generates the components and factories as a KSP processor
+    ksp(libs.hilt.compiler)
+    // Integration with Compose navigation: hiltViewModel()
+    implementation(libs.androidx.hilt.navigation.compose)
 
     /* retrofit (network / weather feature) */
     // Retrofit: declares the API as a Kotlin interface

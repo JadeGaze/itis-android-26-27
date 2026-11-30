@@ -5,7 +5,10 @@
          to the OpenWeatherMap API (Retrofit). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- android:name points to the Hilt-enabled Application class:
+         the generated Hilt components live there. -->
     <application
+        android:name=".ItisApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

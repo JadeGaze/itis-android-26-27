@@ -1,17 +1,18 @@
 package com.itis.itisandroid.movie.presentation.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itis.itisandroid.movie.data.MovieRepository
 import com.itis.itisandroid.movie.presentation.model.Movie
 import com.itis.itisandroid.movie.presentation.model.MovieUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * MovieViewModel manages the state for the list and detail screens.
@@ -30,9 +31,10 @@ import kotlinx.coroutines.launch
  * 4. **_uiState.update { ... }** is a safe way to update state.
  *    We use copy() to update only the needed fields.
  *
- * 5. **AndroidViewModel**: extends ViewModel and receives the Application
- *    instance. We use it to create the MovieRepository (the repository
- *    needs an Android Context to open the database).
+ * 5. **Hilt injection**: `@HiltViewModel` with an `@Inject` constructor. The
+ *    repository (and the DAO inside it) is supplied by Hilt, so the ViewModel
+ *    has no Android Context of its own and stays easy to unit-test.
+ *    The ViewModel itself creates nothing — it only receives its dependencies.
  *
  * 6. **viewModelScope**: a CoroutineScope that lives as long as the ViewModel.
  *    It is automatically cancelled when the ViewModel is cleared, so we do
@@ -43,12 +45,12 @@ import kotlinx.coroutines.launch
  *    UI -> ViewModel (user actions) -> Repository -> Room (SQLite)
  *    Room -> Repository (Flow) -> ViewModel (StateFlow) -> UI (collectAsState)
  */
-class MovieViewModel(application: Application) : AndroidViewModel(application) {
-
+@HiltViewModel
+class MovieViewModel @Inject constructor(
     // The repository is the single source of truth for the movies data.
-    // It is created from the Application context so the database
-    // outlives any Activity.
-    private val repository = MovieRepository(application)
+    // Hilt builds it from DatabaseModule, so the database outlives any Activity.
+    private val repository: MovieRepository,
+) : ViewModel() {
 
     // Private mutable state
     private val _uiState = MutableStateFlow(MovieUiState())

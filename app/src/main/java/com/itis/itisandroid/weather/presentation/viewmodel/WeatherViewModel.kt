@@ -1,8 +1,8 @@
 package com.itis.itisandroid.weather.presentation.viewmodel
 
-import android.app.Application
+import android.content.Context
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itis.itisandroid.R
 import com.itis.itisandroid.weather.data.WeatherRepository
@@ -11,6 +11,8 @@ import com.itis.itisandroid.weather.presentation.model.WeatherCity
 import com.itis.itisandroid.weather.presentation.model.WeatherForecastDay
 import com.itis.itisandroid.weather.presentation.model.WeatherSlot
 import com.itis.itisandroid.weather.presentation.model.WeatherUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
 import javax.net.ssl.SSLException
 import kotlin.math.abs
 
@@ -47,13 +50,16 @@ import kotlin.math.abs
  *     selection). The result is saved to the database and the UI updates
  *     by itself.
  *
- * No DI: the repository is constructed manually from the Application
- * context. That is enough for a learning project; a large app would use
- * Hilt/Koin here.
+ * Dependencies come from Hilt: `@HiltViewModel` + an `@Inject` constructor.
+ * The repository is built by the SingletonComponent, and only the
+ * application Context (for string resources) is injected directly.
  */
-class WeatherViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repository = WeatherRepository(application)
+@HiltViewModel
+class WeatherViewModel @Inject constructor(
+    private val repository: WeatherRepository,
+    // Application context: used only to read localized error strings.
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WeatherUiState())
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
@@ -225,7 +231,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     /** Turns a network error into a readable, resource-backed message. */
     private fun Throwable.toUserMessage(): String {
-        val context = getApplication<Application>()
         return when (this) {
             // SSLException is an IOException, so it must be checked first:
             // this is not "no internet", it is an untrusted certificate.

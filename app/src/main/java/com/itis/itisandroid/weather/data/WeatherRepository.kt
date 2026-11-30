@@ -1,9 +1,8 @@
 package com.itis.itisandroid.weather.data
 
-import android.content.Context
-import com.itis.itisandroid.data.local.AppDatabase
 import com.itis.itisandroid.weather.data.local.ForecastSlotEntity
 import com.itis.itisandroid.weather.data.local.SavedCityEntity
+import com.itis.itisandroid.weather.data.local.WeatherDao
 import com.itis.itisandroid.weather.data.model.ListItemDto
 import com.itis.itisandroid.weather.presentation.model.WeatherCity
 import com.itis.itisandroid.weather.presentation.model.WeatherForecastDay
@@ -13,6 +12,8 @@ import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Weather repository — the only place where NETWORK and DATABASE meet.
@@ -29,10 +30,17 @@ import java.util.Locale
  *
  * Mapping also happens here:
  *  DTO (JSON) -> Entity (table) -> Domain model (UI).
+ *
+ * Both dependencies are injected by Hilt: the DAO comes from
+ * [com.itis.itisandroid.di.DatabaseModule], the data source from
+ * [com.itis.itisandroid.di.NetworkModule]. The repository itself does not
+ * know how either of them is constructed.
  */
-class WeatherRepository(context: Context) {
-
-    private val dao = AppDatabase.getInstance(context).weatherDao()
+@Singleton
+class WeatherRepository @Inject constructor(
+    private val dao: WeatherDao,
+    private val dataSource: OpenWeatherDataSource,
+) {
 
     /** Saved cities as a reactive stream of domain models. */
     fun observeSavedCities(): Flow<List<WeatherCity>> =
@@ -56,7 +64,7 @@ class WeatherRepository(context: Context) {
      *         is left untouched.
      */
     suspend fun refreshForecast(query: String): Result<WeatherCity> = runCatching {
-        val response = OpenWeatherDataSource.getForecast(query)
+        val response = dataSource.getForecast(query)
 
         val city = WeatherCity(
             name = response.city?.name ?: query.trim().replaceFirstChar { it.uppercase() },
